@@ -31,7 +31,8 @@ func main() {
 		}
 
 		// Handle the client connection in a separate goroutine
-		// (For now, we'll process synchronously, but this allows for future concurrency)
+		// This allows the server to handle multiple concurrent clients simultaneously
+		// Each client runs in its own goroutine and can send multiple commands
 		go handleConnection(conn)
 	}
 }
