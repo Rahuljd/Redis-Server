@@ -30,14 +30,29 @@ func main() {
 			os.Exit(1)
 		}
 
-		// Handle the client connection
+		// Handle the client connection in a separate goroutine
+		// (For now, we'll process synchronously, but this allows for future concurrency)
+		go handleConnection(conn)
+	}
+}
+
+// handleConnection processes commands from a single client connection
+// It continuously reads commands and sends responses until the client closes the connection
+func handleConnection(conn net.Conn) {
+	defer conn.Close()
+
+	// Create a buffered reader to read from the connection
+	reader := bufio.NewReader(conn)
+
+	// Continuously read commands from the same connection
+	for {
 		// Read the incoming command from the client
-		reader := bufio.NewReader(conn)
-		_, err = reader.ReadString('\n')
+		// In Redis protocol, commands are sent as RESP encoded strings
+		// For example: *1\r\n$4\r\nPING\r\n
+		_, err := reader.ReadString('\n')
 		if err != nil {
-			fmt.Println("Error reading from connection: ", err.Error())
-			conn.Close()
-			continue
+			// Connection closed or error reading from client
+			return
 		}
 
 		// Send PONG response in RESP format (+PONG\r\n)
@@ -45,10 +60,8 @@ func main() {
 		response := "+PONG\r\n"
 		_, err = conn.Write([]byte(response))
 		if err != nil {
-			fmt.Println("Error writing to connection: ", err.Error())
+			// Error writing to connection, close it
+			return
 		}
-
-		// Close the connection after responding
-		conn.Close()
 	}
 }
